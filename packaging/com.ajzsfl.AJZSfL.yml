@@ -1,0 +1,24 @@
+app-id: com.ajzsfl.AJZSfL
+runtime: org.gnome.Platform
+runtime-version: "48"
+sdk: org.gnome.Sdk
+command: ajz-sfl
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=all
+modules:
+  - name: ajz-sfl
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 data/ajz-sfl /app/bin/ajz-sfl
+      - mkdir -p /app/lib/ajz-sfl
+      - cp -a ajz_sfl /app/lib/ajz-sfl/ajz_sfl
+      - install -Dm644 data/com.ajzsfl.AJZSfL.desktop /app/share/applications/com.ajzsfl.AJZSfL.desktop
+      - install -Dm644 data/com.ajzsfl.AJZSfL.svg /app/share/icons/hicolor/scalable/apps/com.ajzsfl.AJZSfL.svg
+      - install -Dm644 data/com.ajzsfl.AJZSfL.metainfo.xml /app/share/metainfo/com.ajzsfl.AJZSfL.metainfo.xml
+      - sed -i 's|^Exec=ajz-sfl|Exec=ajz-sfl|' /app/share/applications/com.ajzsfl.AJZSfL.desktop
+    sources:
+      - type: dir
+        path: ..

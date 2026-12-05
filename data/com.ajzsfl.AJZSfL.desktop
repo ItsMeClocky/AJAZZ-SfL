@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=AJZ SfL
+GenericName=AJAZZ SfL
+Comment=Configura mouse e tastiere AJAZZ su Linux
+Exec=ajz-sfl
+Icon=com.ajzsfl.AJZSfL
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;
+Keywords=AJAZZ;mouse;keyboard;DPI;RGB;
+StartupNotify=true

@@ -1,0 +1,6 @@
+#!/bin/sh
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+if [ -d "$HERE/../lib/ajz-sfl" ]; then
+    export PYTHONPATH="$HERE/../lib/ajz-sfl${PYTHONPATH:+:$PYTHONPATH}"
+fi
+exec python3 -m ajz_sfl "$@"

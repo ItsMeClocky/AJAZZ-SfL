@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.ajzsfl.AJZSfL</id>
+  <name>AJZ SfL</name>
+  <summary>AJAZZ SfL</summary>
+  <developer_name>AJZ SfL</developer_name>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>Configuratore Linux per mouse e tastiere AJAZZ. Riconosce i dispositivi collegati e, dove il protocollo del software ufficiale è noto, ne modifica le impostazioni.</p>
+    <p>Non è affiliato ad AJAZZ.</p>
+  </description>
+  <launchable type="desktop-id">com.ajzsfl.AJZSfL.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-05"/>
+  </releases>
+</component>
