@@ -18,6 +18,11 @@ DRIVERX_IDS = {
     (0x249A, 0x5C2F),
 }
 
+AJ139_MC_IDS = {
+    (0xA8A4, 0x2255),
+    (0xA8A5, 0x2255),
+}
+
 # Nomi che il dispositivo stesso riporta. Non basta "AK": troppi omonimi.
 NAME_MARKERS = (
     "AJAZZ",
@@ -135,6 +140,8 @@ def _looks_like_ajazz(name: str) -> bool:
 def _kind(vid: int, pid: int, name: str, pages: set[int]) -> str | None:
     if (vid, pid) in DRIVERX_IDS:
         return "mouse-driverx"
+    if (vid, pid) in AJ139_MC_IDS and 0xFF01 in pages:
+        return "mouse-aj139-mc"
     if 0xFF13 in pages and _looks_like_ajazz(name):
         return "keyboard-sonix"
     if _looks_like_ajazz(name):
@@ -193,6 +200,8 @@ def scan(sysfs: str = "/sys/class/hidraw") -> list[FoundDevice]:
         if found.kind == "ajazz" and kind != "ajazz":
             found.kind = kind
         if kind == "mouse-driverx" and iface.interface.endswith(":1.2"):
+            found.config = iface
+        elif kind == "mouse-aj139-mc" and 0xFF01 in pages:
             found.config = iface
         elif kind == "keyboard-sonix" and 0xFF13 in pages:
             found.config = iface

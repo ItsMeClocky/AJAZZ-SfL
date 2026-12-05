@@ -5,7 +5,9 @@
 ## Funzioni attuali
 
 - Rilevamento dei dispositivi HID collegati e delle interfacce scrivibili.
+- Aspetto automatico dal tema del desktop o selezione dei temi GTK4 installati.
 - Mouse compatibili con il protocollo AJAZZ Driver (X): DPI, colori degli stadi, frequenza, illuminazione, sensore, risparmio energetico, mappa dei pulsanti, macro e ripristini.
+- AJAZZ AJ139 V2 MC via USB o ricevitore 2.4 GHz: lettura e modifica dei sei stadi DPI, mantenendo intatte le altre impostazioni.
 - Tastiere AJAZZ che espongono la pagina HID `0xFF13`: impostazioni di illuminazione.
 - Modalità CLI `--list` e controllo UI `--self-test`.
 
@@ -47,7 +49,7 @@ Il test GUI richiede una sessione grafica GTK valida.
 
 - **DEB**: `sh packaging/build-deb.sh` (richiede `dpkg-deb`).
 - **RPM**: `sh packaging/build-rpm.sh` (richiede `rpmbuild`).
-- **Flatpak**: `sh packaging/build-flatpak.sh` (richiede `flatpak-builder`, `flatpak` e runtime GNOME 48 installato).
+- **Flatpak**: `sh packaging/build-flatpak.sh` (richiede `flatpak-builder`, `flatpak` e runtime GNOME 50 installato).
 - **AppImage**: non è ancora fornito; manca un runtime portabile verificato per GTK 4/libadwaita e PyGObject.
 
 I comandi producono artefatti in `dist/`. I pacchetti devono essere costruiti e verificati per la distribuzione di destinazione.

@@ -41,12 +41,20 @@ def _self_test() -> int:
             failed.append("finestra assente")
         else:
             pages = [page.get_name() for page in window.stack.get_pages()]
-            needed = {"empty", "info", "dpi", "lights", "sensor", "buttons", "reset", "klights"}
+            needed = {"empty", "info", "dpi", "aj139", "lights", "sensor", "buttons", "reset", "klights"}
             missing = needed.difference(pages)
             if missing:
                 failed.append("pagine mancanti: " + ", ".join(sorted(missing)))
             else:
                 visible = [page.get_name() for page in window.stack.get_pages() if page.get_visible()]
+                try:
+                    window._open_preferences()
+                    if window._preferences_dialog is None:
+                        failed.append("finestra impostazioni assente")
+                    else:
+                        print("tema automatico:", window.appearance.active_theme)
+                except Exception as exc:
+                    failed.append(f"impostazioni non disponibili: {exc}")
                 print("finestre ok:", ", ".join(pages))
                 print("visibili:", ", ".join(visible))
                 print("dispositivi:", len(window._devices))

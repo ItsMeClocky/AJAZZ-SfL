@@ -11,6 +11,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="248a", ATTRS{idProduct}=="5b2f", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="248a", ATTRS{idProduct}=="5c2f", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="249a", ATTRS{idProduct}=="5b2f", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="249a", ATTRS{idProduct}=="5c2f", TAG+="uaccess", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="a8a4", ATTRS{idProduct}=="2255", TAG+="uaccess", MODE="0660"
 
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="a8a5", ATTRS{product}=="*AJAZZ*", TAG+="uaccess", MODE="0660"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="a8a5", ATTRS{product}=="*Ajazz*", TAG+="uaccess", MODE="0660"

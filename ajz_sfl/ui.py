@@ -11,10 +11,13 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from ajz_sfl.appearance import Appearance
+from ajz_sfl.aj139_mc import Aj139Session
 from ajz_sfl import codec_mouse as codec
 from ajz_sfl import keyboard_sonix
 from ajz_sfl.discover import DRIVERX_MODELS, FoundDevice, scan
 from ajz_sfl.mouse_session import MouseSession
+from ajz_sfl.themes import AUTO_THEME, DEFAULT_THEME
 from ajz_sfl.transport import HidError
 
 HID_KEYS = (
@@ -99,6 +102,8 @@ class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application):
         super().__init__(application=app, title="AJZ SfL")
         self.set_default_size(1040, 720)
+        self.appearance = Appearance()
+        self._preferences_dialog = None
         self._devices: list[FoundDevice] = []
         self._busy = False
         self._mouse_state: dict = {}
@@ -131,6 +136,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.switcher = Adw.ViewSwitcher()
         self.switcher.set_policy(Adw.ViewSwitcherPolicy.WIDE)
         header.set_title_widget(self.switcher)
+        preferences = Gtk.Button.new_from_icon_name("preferences-system-symbolic")
+        preferences.set_tooltip_text("Impostazioni aspetto")
+        preferences.connect("clicked", self._open_preferences)
+        header.pack_end(preferences)
         about = Gtk.Button.new_from_icon_name("help-about-symbolic")
         about.connect("clicked", self._about)
         header.pack_end(about)
@@ -216,6 +225,33 @@ class MainWindow(Adw.ApplicationWindow):
         group.add(apply)
         dpi.append(group)
         self.stack.add_titled_with_icon(self._scroll(dpi), "dpi", "DPI", "find-location-symbolic")
+
+        aj139 = self._page_box()
+        aj139_group = Adw.PreferencesGroup(
+            title="AJ139 V2 MC",
+            description="Modifica solo gli stadi DPI. Le altre impostazioni già salvate nel mouse vengono preservate.",
+        )
+        self.aj139_count = _combo([str(n) for n in range(1, 7)])
+        self.aj139_count.set_title("Stadi DPI attivi")
+        self.aj139_count.set_selected(5)
+        self.aj139_active = _combo([f"Stadio {n}" for n in range(1, 7)])
+        self.aj139_active.set_title("Stadio attivo")
+        aj139_group.add(self.aj139_count)
+        aj139_group.add(self.aj139_active)
+        self.aj139_spins: list[Adw.SpinRow] = []
+        for index in range(6):
+            row = Adw.SpinRow.new_with_range(50, 26000, 50)
+            row.set_title(f"Stadio {index + 1}")
+            row.set_value(400 * (index + 1))
+            aj139_group.add(row)
+            self.aj139_spins.append(row)
+        aj139_apply = Gtk.Button(label="Scrivi DPI")
+        aj139_apply.add_css_class("suggested-action")
+        aj139_apply.set_halign(Gtk.Align.END)
+        aj139_apply.connect("clicked", lambda *_: self._apply_aj139_dpi())
+        aj139_group.add(aj139_apply)
+        aj139.append(aj139_group)
+        self.stack.add_titled_with_icon(self._scroll(aj139), "aj139", "AJ139 V2 MC", "find-location-symbolic")
 
         lights = self._page_box()
         lgroup = Adw.PreferencesGroup(title="Illuminazione")
@@ -463,6 +499,7 @@ class MainWindow(Adw.ApplicationWindow):
             row = Adw.ActionRow(title=device.name)
             kind = {
                 "mouse-driverx": "Mouse, protocollo del driver ufficiale",
+                "mouse-aj139-mc": "Mouse AJ139 V2 MC, protocollo DPI",
                 "keyboard-sonix": "Tastiera, luci del driver Sonix",
                 "ajazz": "AJAZZ riconosciuto, protocollo non ancora scrivibile",
             }[device.kind]
@@ -489,6 +526,9 @@ class MainWindow(Adw.ApplicationWindow):
         if device.kind == "mouse-driverx":
             self._show_only("info", "dpi", "lights", "sensor", "buttons", "reset")
             self._load_mouse(device)
+        elif device.kind == "mouse-aj139-mc":
+            self._show_only("info", "aj139")
+            self._load_aj139(device)
         elif device.kind == "keyboard-sonix":
             self._show_only("info", "klights")
         else:
@@ -507,8 +547,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._info_row("USB", device.id_text)
         labels = {
             "mouse-driverx": "Mouse della famiglia AJAZZ Driver (X). DPI, frequenza, luci, sensore, energia, tasti e macro sono i comandi del software ufficiale.",
+            "mouse-aj139-mc": "AJAZZ AJ139 V2 MC. AJZ SfL può leggere e modificare gli stadi DPI; le altre impostazioni vengono preservate.",
             "keyboard-sonix": "Tastiera AJAZZ con il canale luci documentato (pagina FF13). Si scrivono effetto, colore, luminosità, velocità e direzione.",
-            "ajazz": "Il nome è AJAZZ, ma questo chip non usa i due protocolli che AJZ SfL sa scrivere. Non viene inviato nessun comando, per non corrompere il profilo salvato nel dispositivo.",
+            "ajazz": "Il nome è AJAZZ, ma questo chip non usa i protocolli che AJZ SfL sa scrivere. Non viene inviato nessun comando, per non corrompere il profilo salvato nel dispositivo.",
         }
         self._info_row("Cosa puoi cambiare", labels[device.kind])
         if device.kind == "mouse-driverx":
@@ -516,6 +557,8 @@ class MainWindow(Adw.ApplicationWindow):
                 "Modelli di questa famiglia",
                 ", ".join(DRIVERX_MODELS) + ". Il mouse dice lui il proprio codice (per esempio M179): diversi modelli condividono lo stesso USB ID.",
             )
+        elif device.kind == "mouse-aj139-mc":
+            self._info_row("Modello", "AJAZZ AJ139 V2 MC")
         for iface in device.interfaces:
             pages = " ".join(f"{page:04x}" for page in iface.usage_pages) or "—"
             access = "scrivibile" if iface.writable else "solo il kernel può scriverlo"
@@ -621,6 +664,28 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._work(fn, "Lettura in corso", done)
 
+    def _load_aj139(self, device: FoundDevice) -> None:
+        if not device.writable or device.config is None:
+            return
+        path = device.config.path
+
+        def fn():
+            with Aj139Session(path) as session:
+                return session.refresh()
+
+        def done(state: dict) -> None:
+            self._fill_info(device)
+            count = state["count"]
+            active = state["active"]
+            self.aj139_count.set_selected(count - 1)
+            self.aj139_active.set_selected(active - 1)
+            for spin, value in zip(self.aj139_spins, state["stages"]):
+                spin.set_value(value)
+            self._info_row("Stato DPI", f"{count} stadi · attivo: {active}")
+            self._toast("Impostazioni DPI lette da AJ139 V2 MC")
+
+        self._work(fn, "Lettura AJ139 V2 MC in corso", done)
+
     def _session_call(self, fn, ok_text: str, done=None) -> None:
         device = self._guard()
         if device is None or device.config is None:
@@ -659,6 +724,27 @@ class MainWindow(Adw.ApplicationWindow):
                 button.set_rgba(_rgba(*rgb))
 
         self._session_call(fn, "DPI scritti e riletti dal mouse", done)
+
+    def _apply_aj139_dpi(self) -> None:
+        device = self._guard()
+        if device is None or device.kind != "mouse-aj139-mc" or device.config is None:
+            return
+        path = device.config.path
+        stages = [int(spin.get_value()) for spin in self.aj139_spins]
+        count = self.aj139_count.get_selected() + 1
+        active = min(self.aj139_active.get_selected() + 1, count)
+
+        def fn():
+            with Aj139Session(path) as session:
+                return session.apply_dpi(stages, active, count)
+
+        def done(state: dict) -> None:
+            self.aj139_count.set_selected(state["count"] - 1)
+            self.aj139_active.set_selected(state["active"] - 1)
+            for spin, value in zip(self.aj139_spins, state["stages"]):
+                spin.set_value(value)
+
+        self._work(fn, "DPI scritti e riletti da AJ139 V2 MC", done)
 
     def _apply_lighting(self) -> None:
         mode = self.light_mode.get_selected()
@@ -864,6 +950,34 @@ class MainWindow(Adw.ApplicationWindow):
             return None
 
         self._work(fn, "Luci inviate. Se la sessione non si apre, non parte nessun altro pacchetto.")
+
+    def _open_preferences(self, *_args) -> None:
+        themes = self.appearance.refresh_available_themes()
+        choices = [AUTO_THEME, *themes]
+        labels = ["Automatico"] + [
+            f"{theme} (GTK4)" if theme == DEFAULT_THEME else theme for theme in themes
+        ]
+        dialog = Adw.PreferencesDialog()
+        page = Adw.PreferencesPage()
+        group = Adw.PreferencesGroup(
+            title="Aspetto",
+            description="Automatico segue il tema del desktop. Gli altri temi devono essere installati e compatibili con GTK4.",
+        )
+        row = _combo(labels)
+        row.set_title("Tema")
+        selected = choices.index(self.appearance.preference) if self.appearance.preference in choices else 0
+        row.set_selected(selected)
+        row.connect("notify::selected", self._on_theme_selected, choices)
+        group.add(row)
+        page.add(group)
+        dialog.add(page)
+        self._preferences_dialog = dialog
+        dialog.present(self)
+
+    def _on_theme_selected(self, row: Adw.ComboRow, _property, choices: list[str]) -> None:
+        selected = row.get_selected()
+        if selected < len(choices):
+            self.appearance.set_preference(choices[selected])
 
     def _about(self, *_args) -> None:
         dialog = Adw.AboutDialog()
