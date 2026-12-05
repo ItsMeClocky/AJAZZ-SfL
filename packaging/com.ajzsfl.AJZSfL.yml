@@ -1,6 +1,6 @@
 app-id: com.ajzsfl.AJZSfL
 runtime: org.gnome.Platform
-runtime-version: "48"
+runtime-version: "50"
 sdk: org.gnome.Sdk
 command: ajz-sfl
 finish-args:
@@ -22,3 +22,14 @@ modules:
     sources:
       - type: dir
         path: ..
+        skip:
+          - .git
+          - .flatpak-builder
+          - dist
+          - __pycache__
+          - ajz_sfl/__pycache__
+          - tests
+          - packaging
+          - README.md
+          - install.sh
+          - .gitignore
