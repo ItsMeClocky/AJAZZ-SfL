@@ -118,7 +118,7 @@ def _hid_id(uevent: dict[str, str]) -> tuple[int, int] | None:
 
 
 def _read_uevent(path: Path) -> dict[str, str]:
-    raw = path.read_bytes().split(b"\0")
+    raw = path.read_bytes().replace(b"\0", b"\n").splitlines()
     info: dict[str, str] = {}
     for line in raw:
         if b"=" in line:
