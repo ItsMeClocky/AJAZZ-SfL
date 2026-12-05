@@ -27,7 +27,14 @@ META="$PREFIX/share/metainfo"
 mkdir -p "$LIB" "$BIN" "$APP" "$ICON" "$META"
 rm -rf "$LIB/ajz_sfl"
 cp -a "$ROOT/ajz_sfl" "$LIB/ajz_sfl"
-install -m 0644 "$ROOT/data/com.ajzsfl.AJZSfL.desktop" "$APP/com.ajzsfl.AJZSfL.desktop"
+awk -v executable="$BIN/ajz-sfl" '
+    $0 == "Exec=ajz-sfl" {
+        print "Exec=\"" executable "\""
+        next
+    }
+    { print }
+' "$ROOT/data/com.ajzsfl.AJZSfL.desktop" > "$APP/com.ajzsfl.AJZSfL.desktop"
+chmod 0644 "$APP/com.ajzsfl.AJZSfL.desktop"
 install -m 0644 "$ROOT/data/com.ajzsfl.AJZSfL.svg" "$ICON/com.ajzsfl.AJZSfL.svg"
 install -m 0644 "$ROOT/data/com.ajzsfl.AJZSfL.metainfo.xml" "$META/com.ajzsfl.AJZSfL.metainfo.xml"
 
